@@ -10,6 +10,8 @@ export interface NavPoint {
   date: Date
   directNav: number
   regularNav: number
+  directIndexed: number
+  regularIndexed: number
 }
 
 export interface FundMetadata {
