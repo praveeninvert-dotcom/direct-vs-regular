@@ -32,10 +32,18 @@ function formatDate(date: Date): string {
   })
 }
 
+interface ChartRow {
+  date: string
+  directIndexed: number
+  regularIndexed: number
+  directNav: number
+  regularNav: number
+}
+
 interface TooltipPayloadItem {
   name: string
   value: number
-  payload: NavPoint
+  payload: ChartRow
 }
 
 function CustomTooltip({
@@ -98,7 +106,6 @@ export function NavChart({
     regularIndexed: p.regularIndexed,
     directNav: p.directNav,
     regularNav: p.regularNav,
-    ...p,
   }))
 
   // Gap shading: compute the y-range for the ReferenceArea fill between the two lines.
