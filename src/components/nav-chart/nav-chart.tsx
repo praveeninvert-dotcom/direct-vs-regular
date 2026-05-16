@@ -12,6 +12,7 @@ import {
 } from 'recharts'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { formatDate } from '@/lib/utils/format-date'
 import type { NavPoint, SchemePair } from '@/types'
 
 interface NavChartProps {
@@ -21,15 +22,6 @@ interface NavChartProps {
   onRetry: () => void
   constraintDate: Date | null
   pair: SchemePair
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 }
 
 interface ChartRow {

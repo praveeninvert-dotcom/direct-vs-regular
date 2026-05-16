@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { formatRupees } from '@/lib/utils/format-currency'
+import { formatDate } from '@/lib/utils/format-date'
 import { calculateRupeeGap, type Preset } from '@/lib/calculator/rupee-gap'
 import type { NavPoint } from '@/types'
 
@@ -13,15 +14,6 @@ const MAX_AMOUNT = 10_000_000
 
 interface RupeeCalculatorProps {
   navPoints: NavPoint[] | null
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 }
 
 export function RupeeCalculator({ navPoints }: RupeeCalculatorProps) {
@@ -39,12 +31,17 @@ export function RupeeCalculator({ navPoints }: RupeeCalculatorProps) {
     if (!navPoints || !investmentAmount) return null
     const amount = parseInt(investmentAmount, 10)
     if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) return null
-    return calculateRupeeGap(navPoints, amount, selectedPreset)
+    const raw = calculateRupeeGap(navPoints, amount, selectedPreset)
+    if (!raw) return null
+    // Round here so displayed values are arithmetically consistent:
+    // gap = roundedDirect − roundedRegular, eliminating per-render rounding drift.
+    const directFinal = Math.round(raw.directFinal)
+    const regularFinal = Math.round(raw.regularFinal)
+    return { ...raw, directFinal, regularFinal, gap: directFinal - regularFinal }
   }, [navPoints, investmentAmount, selectedPreset])
 
   return (
     <div data-testid="rupee-calculator">
-      {/* Amount input */}
       <div>
         <label htmlFor="investment-amount">Investment amount</label>
         <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
@@ -67,7 +64,6 @@ export function RupeeCalculator({ navPoints }: RupeeCalculatorProps) {
         </span>
       </div>
 
-      {/* Preset buttons */}
       <div role="group" aria-label="Time period">
         {PRESETS.map((preset) => (
           <button
@@ -90,7 +86,6 @@ export function RupeeCalculator({ navPoints }: RupeeCalculatorProps) {
         </Alert>
       )}
 
-      {/* Result panel */}
       {!investmentAmount && (
         <p data-testid="empty-state">
           Enter an investment amount to see the rupee difference
@@ -110,10 +105,10 @@ export function RupeeCalculator({ navPoints }: RupeeCalculatorProps) {
           <p>
             {formatDate(result.effectiveStart)} – {formatDate(result.effectiveEnd)}
           </p>
-          <p data-testid="direct-final">Direct plan: {formatRupees(Math.round(result.directFinal))}</p>
-          <p data-testid="regular-final">Regular plan: {formatRupees(Math.round(result.regularFinal))}</p>
+          <p data-testid="direct-final">Direct plan: {formatRupees(result.directFinal)}</p>
+          <p data-testid="regular-final">Regular plan: {formatRupees(result.regularFinal)}</p>
           <p data-testid="gap">
-            You would have {formatRupees(Math.round(result.gap))} more with the Direct plan
+            You would have {formatRupees(result.gap)} more with the Direct plan
           </p>
         </div>
       )}
