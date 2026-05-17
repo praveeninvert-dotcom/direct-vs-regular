@@ -1,15 +1,6 @@
 'use client'
 
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  ReferenceArea,
-} from 'recharts'
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis } from 'recharts'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { formatDate } from '@/lib/utils/format-date'
@@ -22,49 +13,6 @@ interface NavChartProps {
   onRetry: () => void
   constraintDate: Date | null
   pair: SchemePair
-}
-
-interface ChartRow {
-  date: string
-  directIndexed: number
-  regularIndexed: number
-  directNav: number
-  regularNav: number
-}
-
-interface TooltipPayloadItem {
-  name: string
-  value: number
-  payload: ChartRow
-}
-
-function CustomTooltip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean
-  payload?: TooltipPayloadItem[]
-  label?: string
-}) {
-  if (!active || !payload || payload.length === 0) return null
-  const direct = payload.find((p) => p.name === 'Direct Plan')
-  const regular = payload.find((p) => p.name === 'Regular Plan')
-  return (
-    <div className="rounded border bg-white p-2 text-sm shadow">
-      <p className="mb-1 font-medium">{label}</p>
-      {direct && (
-        <p className="text-blue-600">
-          Direct: {direct.value.toFixed(1)} (NAV ₹{direct.payload.directNav.toFixed(2)})
-        </p>
-      )}
-      {regular && (
-        <p className="text-orange-500">
-          Regular: {regular.value.toFixed(1)} (NAV ₹{regular.payload.regularNav.toFixed(2)})
-        </p>
-      )}
-    </div>
-  )
 }
 
 export function NavChart({
@@ -94,63 +42,90 @@ export function NavChart({
 
   const chartData = navPoints.map((p) => ({
     date: formatDate(p.date),
-    directIndexed: p.directIndexed,
-    regularIndexed: p.regularIndexed,
-    directNav: p.directNav,
-    regularNav: p.regularNav,
+    direct: p.directIndexed,
+    regular: p.regularIndexed,
   }))
 
-  // Gap shading: compute the y-range for the ReferenceArea fill between the two lines.
-  // Recharts ReferenceArea can shade a fixed band; a custom SVG layer would be needed
-  // for a dynamic gap. Use a per-point approach via the data itself with a thin band.
-  const firstDate = chartData[0]?.date
-  const lastDate = chartData[chartData.length - 1]?.date
+  // Show ~6 evenly spaced x-axis labels
+  const tickInterval = Math.max(1, Math.floor(chartData.length / 6))
+  const xTicks = chartData
+    .filter((_, i) => i % tickInterval === 0)
+    .map((d) => d.date)
 
   return (
-    <div aria-label={`NAV comparison chart for ${pair.fundName}`}>
-      <div data-testid="nav-chart">
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={chartData}>
-            <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} />
-            <Legend />
-            {/* Gap shading between Direct and Regular (R17) */}
-            {firstDate && lastDate && (
-              <ReferenceArea
-                x1={firstDate}
-                x2={lastDate}
-                y1={chartData.reduce((min, p) => Math.min(min, p.regularIndexed), Infinity)}
-                y2={chartData.reduce((max, p) => Math.max(max, p.directIndexed), -Infinity)}
-                fill="#3b82f6"
-                fillOpacity={0.08}
-              />
-            )}
-            <Tooltip
-              trigger="click"
-              content={<CustomTooltip />}
+    <div
+      aria-label={`NAV comparison chart for ${pair.fundName}`}
+      className="flex flex-col gap-3"
+    >
+      <div data-testid="nav-chart" className="w-full overflow-hidden">
+        <ResponsiveContainer width="100%" height={260}>
+          <AreaChart
+            data={chartData}
+          >
+            <defs>
+              <linearGradient id="directGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15} />
+                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id="regularGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#f97316" stopOpacity={0.1} />
+                <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <XAxis
+              dataKey="date"
+              ticks={xTicks}
+              tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+              axisLine={false}
+              tickLine={false}
+              dy={6}
             />
-            <Line
+            <YAxis
+              domain={['auto', 'auto']}
+              tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+              axisLine={false}
+              tickLine={false}
+              width={36}
+              tickFormatter={(v) => `${v}`}
+            />
+            <Area
               type="monotone"
-              dataKey="directIndexed"
-              name="Direct Plan"
+              dataKey="direct"
               stroke="#3b82f6"
-              dot={false}
               strokeWidth={2}
+              fill="url(#directGrad)"
+              dot={false}
+              activeDot={false}
+              isAnimationActive={false}
             />
-            <Line
+            <Area
               type="monotone"
-              dataKey="regularIndexed"
-              name="Regular Plan"
+              dataKey="regular"
               stroke="#f97316"
-              dot={false}
               strokeWidth={2}
+              fill="url(#regularGrad)"
+              dot={false}
+              activeDot={false}
+              isAnimationActive={false}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
+
+        {/* Custom legend */}
+        <div className="flex items-center gap-4 mt-2 px-1">
+          <div className="flex items-center gap-1.5">
+            <span className="inline-block h-2 w-2 rounded-full bg-blue-500" aria-hidden="true" />
+            <span className="text-xs text-muted-foreground">Direct Plan</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-block h-2 w-2 rounded-full bg-orange-400" aria-hidden="true" />
+            <span className="text-xs text-muted-foreground">Regular Plan</span>
+          </div>
+        </div>
       </div>
 
       {constraintDate && (
-        <Alert className="mt-3">
+        <Alert className="mt-1">
           <AlertDescription>
             Direct plan data starts from {formatDate(constraintDate)}. Earlier Regular plan
             history is excluded from this comparison.

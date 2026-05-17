@@ -24,6 +24,17 @@ Read these files before writing any code:
 
 `docs/solutions/` — documented solutions to past problems (bugs, best practices, workflow patterns), organized by category with YAML frontmatter (`module`, `tags`, `problem_type`). Relevant when implementing or debugging in documented areas.
 
+## UI & Animation Standards
+
+Two animation/interaction skills are installed and must be applied to all UI work:
+- make-interfaces-feel-better (jakubkrehel)
+- emilkowalski/skill
+
+Apply these principles to every component, interaction state, and transition —
+chip animations, dropdown enter/exit, loading states, hover/focus states. Do not
+skip animation quality for "simple" components. The bar is: interactions should
+feel native, not like a web form.
+
 ## What NOT to build
 - No backend API routes
 - No authentication

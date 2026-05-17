@@ -31,6 +31,7 @@ function mockFetch(response: unknown, ok = true, status = 200) {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  localStorage.clear()
 })
 
 // ── searchFunds ────────────────────────────────────────────────────────────────
@@ -67,6 +68,19 @@ describe('searchFunds', () => {
     await expect(searchFunds('hdfc')).rejects.toThrow(
       'Unexpected mfapi search response shape',
     )
+  })
+
+  it('filters out elements missing schemeCode or schemeName (R7)', async () => {
+    const mixed = [
+      { schemeCode: 118989, schemeName: 'Valid Fund' },
+      { schemeCode: 'bad', schemeName: 'Bad Code' },
+      { schemeCode: 118988 },
+      null,
+    ]
+    globalThis.fetch = mockFetch(mixed)
+    const result = await searchFunds('valid')
+    expect(result).toHaveLength(1)
+    expect(result[0]).toEqual({ schemeCode: 118989, schemeName: 'Valid Fund' })
   })
 })
 
@@ -122,6 +136,15 @@ describe('fetchSchemeDetail', () => {
       status: 'SUCCESS',
     }
     globalThis.fetch = mockFetch(noSchemeType)
-    await expect(fetchSchemeDetail(118989)).rejects.toThrow('meta.scheme_type missing')
+    await expect(fetchSchemeDetail(118989)).rejects.toThrow('meta fields missing')
+  })
+
+  it('throws when meta.scheme_code is not a number (R8)', async () => {
+    const badCode = {
+      ...validSchemeDetail,
+      meta: { ...validSchemeDetail.meta, scheme_code: 'not-a-number' },
+    }
+    globalThis.fetch = mockFetch(badCode)
+    await expect(fetchSchemeDetail(118989)).rejects.toThrow('meta fields missing')
   })
 })

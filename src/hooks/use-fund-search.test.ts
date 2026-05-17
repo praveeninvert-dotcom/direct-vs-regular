@@ -176,7 +176,7 @@ describe('useFundSearch — F1 search', () => {
       vi.advanceTimersByTime(350)
     })
 
-    expect(result.current.searchError).toBeTruthy()
+    expect(result.current.searchError).toBe('mfapi search failed: 500')
     expect(result.current.results).toEqual([])
   })
 
@@ -220,7 +220,7 @@ describe('useFundSearch — F2 verification', () => {
   it('AE5: sets verifyError when Direct scheme_type does not contain "Direct"', async () => {
     const misclassifiedDirect = {
       ...directDetail,
-      meta: { ...directDetail.meta, scheme_type: 'Open Ended Schemes - Regular Plan' },
+      meta: { ...directDetail.meta, scheme_name: 'Mirae Asset Large Cap Fund - Regular Plan - Growth' },
     }
     mockDetail
       .mockResolvedValueOnce(misclassifiedDirect)
@@ -232,14 +232,14 @@ describe('useFundSearch — F2 verification', () => {
       await result.current.selectPair(fakePair)
     })
 
-    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
     expect(result.current.selectedPair).toBeNull()
   })
 
   it('AE7: sets verifyError when Regular scheme_type contains "Direct"', async () => {
     const misclassifiedRegular = {
       ...regularDetail,
-      meta: { ...regularDetail.meta, scheme_type: 'Open Ended Schemes - Direct Plan' },
+      meta: { ...regularDetail.meta, scheme_name: 'Mirae Asset Large Cap Fund - Direct Plan - Growth' },
     }
     mockDetail
       .mockResolvedValueOnce(directDetail)
@@ -251,14 +251,14 @@ describe('useFundSearch — F2 verification', () => {
       await result.current.selectPair(fakePair)
     })
 
-    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
     expect(result.current.selectedPair).toBeNull()
   })
 
   it('sets verifyError when scheme_type is empty (non-empty guard)', async () => {
     const emptyType = {
       ...directDetail,
-      meta: { ...directDetail.meta, scheme_type: '' },
+      meta: { ...directDetail.meta, scheme_name: '' },
     }
     mockDetail
       .mockResolvedValueOnce(emptyType)
@@ -270,7 +270,7 @@ describe('useFundSearch — F2 verification', () => {
       await result.current.selectPair(fakePair)
     })
 
-    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
     expect(result.current.selectedPair).toBeNull()
   })
 
@@ -294,6 +294,20 @@ describe('useFundSearch — F2 verification', () => {
       await selectPromise
     })
 
+    expect(result.current.isVerifying).toBe(false)
+  })
+
+  it('sets verifyError when fetchSchemeDetail rejects (network error in catch path)', async () => {
+    mockDetail.mockRejectedValue(new Error('network timeout'))
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.verifyError).toBe('network timeout')
+    expect(result.current.selectedPair).toBeNull()
     expect(result.current.isVerifying).toBe(false)
   })
 
@@ -323,5 +337,120 @@ describe('useFundSearch — F2 verification', () => {
     expect(result.current.selectedPair).toEqual(fakePair)
     expect(result.current.verifyError).toBeNull()
     expect(result.current.searchError).toBeTruthy()
+  })
+})
+
+// ── U2: clearSelection and verifiedCategory ───────────────────────────────────
+
+describe('useFundSearch — clearSelection and verifiedCategory', () => {
+  it('verifiedCategory equals scheme_category after successful verification', async () => {
+    mockDetail
+      .mockResolvedValueOnce(directDetail)
+      .mockResolvedValueOnce(regularDetail)
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.selectedPair).toEqual(fakePair)
+    expect(result.current.verifiedCategory).toBe(directDetail.meta.scheme_category)
+  })
+
+  it('verifiedCategory remains null when verification fails (scheme_type mismatch)', async () => {
+    const misclassifiedDirect = {
+      ...directDetail,
+      meta: { ...directDetail.meta, scheme_name: 'Mirae Asset Large Cap Fund - Regular Plan - Growth' },
+    }
+    mockDetail
+      .mockResolvedValueOnce(misclassifiedDirect)
+      .mockResolvedValueOnce(regularDetail)
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
+    expect(result.current.verifiedCategory).toBeNull()
+  })
+
+  it('clearSelection resets selectedPair, verifyError, isVerifying, and verifiedCategory', async () => {
+    mockDetail
+      .mockResolvedValueOnce(directDetail)
+      .mockResolvedValueOnce(regularDetail)
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.selectedPair).toEqual(fakePair)
+
+    act(() => {
+      result.current.clearSelection()
+    })
+
+    expect(result.current.selectedPair).toBeNull()
+    expect(result.current.verifyError).toBeNull()
+    expect(result.current.isVerifying).toBe(false)
+    expect(result.current.verifiedCategory).toBeNull()
+  })
+
+  it('clearSelection resets query and results to empty', async () => {
+    mockSearch.mockResolvedValue([])
+    mockPairs.mockReturnValue([fakePair])
+    mockDetail
+      .mockResolvedValueOnce(directDetail)
+      .mockResolvedValueOnce(regularDetail)
+
+    const { result } = renderHook(() => useFundSearch())
+
+    act(() => {
+      result.current.setQuery('mirae')
+    })
+    await act(async () => {
+      vi.advanceTimersByTime(350)
+    })
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    act(() => {
+      result.current.clearSelection()
+    })
+
+    expect(result.current.query).toBe('')
+    expect(result.current.results).toEqual([])
+  })
+
+  it('verifyError clears when user starts typing a new search', async () => {
+    const misclassifiedDirect = {
+      ...directDetail,
+      meta: { ...directDetail.meta, scheme_name: 'Mirae Asset Large Cap Fund - Regular Plan - Growth' },
+    }
+    mockDetail
+      .mockResolvedValueOnce(misclassifiedDirect)
+      .mockResolvedValueOnce(regularDetail)
+    mockSearch.mockResolvedValue([])
+    mockPairs.mockReturnValue([])
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
+
+    act(() => {
+      result.current.setQuery('hdfc')
+    })
+
+    expect(result.current.verifyError).toBeNull()
   })
 })
