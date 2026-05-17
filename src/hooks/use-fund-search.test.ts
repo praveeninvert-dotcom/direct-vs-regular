@@ -220,7 +220,7 @@ describe('useFundSearch — F2 verification', () => {
   it('AE5: sets verifyError when Direct scheme_type does not contain "Direct"', async () => {
     const misclassifiedDirect = {
       ...directDetail,
-      meta: { ...directDetail.meta, scheme_type: 'Open Ended Schemes - Regular Plan' },
+      meta: { ...directDetail.meta, scheme_name: 'Mirae Asset Large Cap Fund - Regular Plan - Growth' },
     }
     mockDetail
       .mockResolvedValueOnce(misclassifiedDirect)
@@ -239,7 +239,7 @@ describe('useFundSearch — F2 verification', () => {
   it('AE7: sets verifyError when Regular scheme_type contains "Direct"', async () => {
     const misclassifiedRegular = {
       ...regularDetail,
-      meta: { ...regularDetail.meta, scheme_type: 'Open Ended Schemes - Direct Plan' },
+      meta: { ...regularDetail.meta, scheme_name: 'Mirae Asset Large Cap Fund - Direct Plan - Growth' },
     }
     mockDetail
       .mockResolvedValueOnce(directDetail)
@@ -258,7 +258,7 @@ describe('useFundSearch — F2 verification', () => {
   it('sets verifyError when scheme_type is empty (non-empty guard)', async () => {
     const emptyType = {
       ...directDetail,
-      meta: { ...directDetail.meta, scheme_type: '' },
+      meta: { ...directDetail.meta, scheme_name: '' },
     }
     mockDetail
       .mockResolvedValueOnce(emptyType)
@@ -361,7 +361,7 @@ describe('useFundSearch — clearSelection and verifiedCategory', () => {
   it('verifiedCategory remains null when verification fails (scheme_type mismatch)', async () => {
     const misclassifiedDirect = {
       ...directDetail,
-      meta: { ...directDetail.meta, scheme_type: 'Open Ended Schemes - Regular Plan' },
+      meta: { ...directDetail.meta, scheme_name: 'Mirae Asset Large Cap Fund - Regular Plan - Growth' },
     }
     mockDetail
       .mockResolvedValueOnce(misclassifiedDirect)
@@ -431,7 +431,7 @@ describe('useFundSearch — clearSelection and verifiedCategory', () => {
   it('verifyError clears when user starts typing a new search', async () => {
     const misclassifiedDirect = {
       ...directDetail,
-      meta: { ...directDetail.meta, scheme_type: 'Open Ended Schemes - Regular Plan' },
+      meta: { ...directDetail.meta, scheme_name: 'Mirae Asset Large Cap Fund - Regular Plan - Growth' },
     }
     mockDetail
       .mockResolvedValueOnce(misclassifiedDirect)
