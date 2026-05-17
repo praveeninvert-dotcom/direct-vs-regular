@@ -296,6 +296,25 @@ describe('FundSearch — chip state machine', () => {
     rerender(<FundSearch onPairSelect={onPairSelect} />)
     expect(onPairSelect).toHaveBeenCalledOnce()
   })
+
+  it('onPairSelect(null) is called exactly once when selectedPair transitions from a value to null (clear path)', () => {
+    const onPairSelect = vi.fn()
+    // Start confirmed
+    mockUseFundSearch.mockReturnValue(
+      defaultHookState({ selectedPair: fakePair })
+    )
+    const { rerender } = render(<FundSearch onPairSelect={onPairSelect} />)
+
+    // Transition to cleared — prev !== null && selectedPair === null branch
+    mockUseFundSearch.mockReturnValue(defaultHookState({ selectedPair: null }))
+    rerender(<FundSearch onPairSelect={onPairSelect} />)
+    expect(onPairSelect).toHaveBeenCalledWith(null)
+
+    // Re-render again — should NOT call again
+    const callCount = onPairSelect.mock.calls.length
+    rerender(<FundSearch onPairSelect={onPairSelect} />)
+    expect(onPairSelect.mock.calls.length).toBe(callCount)
+  })
 })
 
 // ── U6: keyboard navigation + ARIA ───────────────────────────────────────────

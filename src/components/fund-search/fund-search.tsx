@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 
 interface FundSearchProps {
-  onPairSelect: (pair: SchemePair) => void
+  onPairSelect: (pair: SchemePair | null) => void
 }
 
 export function FundSearch({ onPairSelect }: FundSearchProps) {
@@ -65,6 +65,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
     if (verifyError) {
       inputRef.current?.focus()
     } else if (prev !== null && selectedPair === null) {
+      onPairSelectRef.current(null)
       inputRef.current?.focus()
     } else if (prev === null && selectedPair !== null) {
       onPairSelectRef.current(selectedPair)
