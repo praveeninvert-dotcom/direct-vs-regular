@@ -325,3 +325,118 @@ describe('useFundSearch — F2 verification', () => {
     expect(result.current.searchError).toBeTruthy()
   })
 })
+
+// ── U2: clearSelection and verifiedCategory ───────────────────────────────────
+
+describe('useFundSearch — clearSelection and verifiedCategory', () => {
+  it('verifiedCategory equals scheme_category after successful verification', async () => {
+    mockDetail
+      .mockResolvedValueOnce(directDetail)
+      .mockResolvedValueOnce(regularDetail)
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.selectedPair).toEqual(fakePair)
+    expect(result.current.verifiedCategory).toBe(directDetail.meta.scheme_category)
+  })
+
+  it('verifiedCategory remains null when verification fails (scheme_type mismatch)', async () => {
+    const misclassifiedDirect = {
+      ...directDetail,
+      meta: { ...directDetail.meta, scheme_type: 'Open Ended Schemes - Regular Plan' },
+    }
+    mockDetail
+      .mockResolvedValueOnce(misclassifiedDirect)
+      .mockResolvedValueOnce(regularDetail)
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifiedCategory).toBeNull()
+  })
+
+  it('clearSelection resets selectedPair, verifyError, isVerifying, and verifiedCategory', async () => {
+    mockDetail
+      .mockResolvedValueOnce(directDetail)
+      .mockResolvedValueOnce(regularDetail)
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.selectedPair).toEqual(fakePair)
+
+    act(() => {
+      result.current.clearSelection()
+    })
+
+    expect(result.current.selectedPair).toBeNull()
+    expect(result.current.verifyError).toBeNull()
+    expect(result.current.isVerifying).toBe(false)
+    expect(result.current.verifiedCategory).toBeNull()
+  })
+
+  it('clearSelection resets query and results to empty', async () => {
+    mockSearch.mockResolvedValue([])
+    mockPairs.mockReturnValue([fakePair])
+    mockDetail
+      .mockResolvedValueOnce(directDetail)
+      .mockResolvedValueOnce(regularDetail)
+
+    const { result } = renderHook(() => useFundSearch())
+
+    act(() => {
+      result.current.setQuery('mirae')
+    })
+    await act(async () => {
+      vi.advanceTimersByTime(350)
+    })
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    act(() => {
+      result.current.clearSelection()
+    })
+
+    expect(result.current.query).toBe('')
+    expect(result.current.results).toEqual([])
+  })
+
+  it('verifyError clears when user starts typing a new search', async () => {
+    const misclassifiedDirect = {
+      ...directDetail,
+      meta: { ...directDetail.meta, scheme_type: 'Open Ended Schemes - Regular Plan' },
+    }
+    mockDetail
+      .mockResolvedValueOnce(misclassifiedDirect)
+      .mockResolvedValueOnce(regularDetail)
+    mockSearch.mockResolvedValue([])
+    mockPairs.mockReturnValue([])
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.verifyError).toBeTruthy()
+
+    act(() => {
+      result.current.setQuery('hdfc')
+    })
+
+    expect(result.current.verifyError).toBeNull()
+  })
+})

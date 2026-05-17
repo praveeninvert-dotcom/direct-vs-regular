@@ -24,6 +24,8 @@ export interface FundSearchState {
   selectedPair: SchemePair | null
   isVerifying: boolean
   verifyError: string | null
+  verifiedCategory: string | null
+  clearSelection: () => void
 }
 
 export function useFundSearch(): FundSearchState {
@@ -34,6 +36,7 @@ export function useFundSearch(): FundSearchState {
   const [selectedPair, setSelectedPair] = useState<SchemePair | null>(null)
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState<string | null>(null)
+  const [verifiedCategory, setVerifiedCategory] = useState<string | null>(null)
 
   // Track whether this effect is still current — discards stale responses
   const activeRef = useRef(true)
@@ -44,6 +47,8 @@ export function useFundSearch(): FundSearchState {
       setResults([])
       return
     }
+
+    setVerifyError(null)
 
     const timer = setTimeout(async () => {
       setIsSearching(true)
@@ -90,6 +95,7 @@ export function useFundSearch(): FundSearchState {
         return
       }
 
+      setVerifiedCategory(directDetail.meta.scheme_category)
       setSelectedPair(pair)
     } catch (err) {
       setVerifyError(err instanceof Error ? err.message : 'Verification failed')
@@ -97,6 +103,15 @@ export function useFundSearch(): FundSearchState {
     } finally {
       setIsVerifying(false)
     }
+  }, [])
+
+  const clearSelection = useCallback(() => {
+    setSelectedPair(null)
+    setVerifyError(null)
+    setIsVerifying(false)
+    setVerifiedCategory(null)
+    setQuery('')
+    setResults([])
   }, [])
 
   return {
@@ -109,5 +124,7 @@ export function useFundSearch(): FundSearchState {
     selectedPair,
     isVerifying,
     verifyError,
+    verifiedCategory,
+    clearSelection,
   }
 }
