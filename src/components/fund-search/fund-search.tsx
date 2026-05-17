@@ -136,7 +136,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
             role="listbox"
             aria-hidden={!dropdownOpen}
             className={[
-              'absolute top-[42px] z-50 w-full max-h-60 overflow-y-auto rounded-md border border-border bg-background shadow-md',
+              'absolute top-full z-50 w-full max-h-60 overflow-y-auto rounded-md border border-border bg-background shadow-md',
               'transition-[opacity,transform] duration-200 ease-out',
               dropdownOpen
                 ? 'opacity-100 translate-y-0 pointer-events-auto'

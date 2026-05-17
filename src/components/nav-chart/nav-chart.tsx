@@ -1,6 +1,6 @@
 'use client'
 
-import { AreaChart, Area, XAxis, YAxis } from 'recharts'
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis } from 'recharts'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { formatDate } from '@/lib/utils/format-date'
@@ -58,12 +58,9 @@ export function NavChart({
       className="flex flex-col gap-3"
     >
       <div data-testid="nav-chart" className="w-full overflow-hidden">
-        <div style={{ width: '100%', height: 260 }}>
+        <ResponsiveContainer width="100%" height={260}>
           <AreaChart
-            width={600}
-            height={260}
             data={chartData}
-            style={{ width: '100%' }}
           >
             <defs>
               <linearGradient id="directGrad" x1="0" y1="0" x2="0" y2="1">
@@ -84,6 +81,7 @@ export function NavChart({
               dy={6}
             />
             <YAxis
+              domain={['auto', 'auto']}
               tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
               axisLine={false}
               tickLine={false}
@@ -111,7 +109,7 @@ export function NavChart({
               isAnimationActive={false}
             />
           </AreaChart>
-        </div>
+        </ResponsiveContainer>
 
         {/* Custom legend */}
         <div className="flex items-center gap-4 mt-2 px-1">
