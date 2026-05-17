@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import type { SchemePair } from '@/types'
 import { useFundSearch } from '@/hooks/use-fund-search'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 interface FundSearchProps {
   onPairSelect: (pair: SchemePair | null) => void
@@ -35,18 +37,15 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
   const optionRefs = useRef<(HTMLLIElement | null)[]>([])
   const mouseDownOnOptionRef = useRef(false)
 
-  // R10: stable ref keeps onPairSelect fresh without adding it to effect deps
   const onPairSelectRef = useRef(onPairSelect)
   useEffect(() => { onPairSelectRef.current = onPairSelect }, [onPairSelect])
 
-  // Reset dismissed and focusedIndex when query changes; trim stale option refs
   useEffect(() => {
     setDismissed(false)
     setFocusedIndex(-1)
     optionRefs.current = []
   }, [query])
 
-  // Close dropdown on click outside
   useEffect(() => {
     function handleMouseDown(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
@@ -57,11 +56,9 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
     return () => document.removeEventListener('mousedown', handleMouseDown)
   }, [])
 
-  // R13: merged focus-management + parent-notification effect
   const prevPairRef = useRef<SchemePair | null>(null)
   useEffect(() => {
     const prev = prevPairRef.current
-
     if (verifyError) {
       inputRef.current?.focus()
     } else if (prev !== null && selectedPair === null) {
@@ -70,11 +67,9 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
     } else if (prev === null && selectedPair !== null) {
       onPairSelectRef.current(selectedPair)
     }
-
     prevPairRef.current = selectedPair
   }, [selectedPair, verifyError])
 
-  // Auto-scroll focused option into view
   useEffect(() => {
     if (focusedIndex >= 0) {
       optionRefs.current[focusedIndex]?.scrollIntoView({ block: 'nearest' })
@@ -82,7 +77,6 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
   }, [focusedIndex])
 
   const dropdownOpen = inputFocused && query.length > 0 && !dismissed && !searchError
-
   const showChip = isVerifying || (selectedPair !== null && verifyError === null)
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -108,10 +102,10 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
       : undefined
 
   return (
-    <div ref={rootRef} data-testid="fund-search" className="relative">
+    <div ref={rootRef} data-testid="fund-search" className="relative flex flex-col gap-2">
       {!showChip && (
         <>
-          <input
+          <Input
             ref={inputRef}
             role="combobox"
             aria-label="Search mutual funds"
@@ -123,7 +117,6 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setInputFocused(true)}
             onBlur={() => {
-              // R12: skip close when the pointer is already down on a dropdown option
               if (mouseDownOnOptionRef.current) {
                 mouseDownOnOptionRef.current = false
                 return
@@ -132,20 +125,18 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
             }}
             onKeyDown={handleKeyDown}
             placeholder="Search mutual funds…"
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           />
 
-          <p id="fund-search-hint" className="text-xs text-muted-foreground mt-1">
+          <p id="fund-search-hint" className="text-xs text-muted-foreground">
             Type a fund name like &ldquo;Mirae Asset Large Cap&rdquo; or &ldquo;Axis Bluechip&rdquo;
           </p>
 
-          {/* Always in DOM — CSS opacity+transform transition handles both enter and exit */}
           <ul
             id="fund-search-listbox"
             role="listbox"
             aria-hidden={!dropdownOpen}
             className={[
-              'absolute z-10 mt-1 w-full max-h-60 overflow-y-auto rounded-md border border-border bg-background shadow-md',
+              'absolute top-[42px] z-50 w-full max-h-60 overflow-y-auto rounded-md border border-border bg-background shadow-md',
               'transition-[opacity,transform] duration-200 ease-out',
               dropdownOpen
                 ? 'opacity-100 translate-y-0 pointer-events-auto'
@@ -153,9 +144,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
             ].join(' ')}
           >
             {isSearching && (
-              <li className="px-3 py-2 text-sm text-muted-foreground">
-                Searching…
-              </li>
+              <li className="px-3 py-2 text-sm text-muted-foreground">Searching…</li>
             )}
             {!isSearching && results.length > 0 &&
               results.map((pair, index) => (
@@ -165,7 +154,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
                   id={`fund-option-${pair.directCode}`}
                   role="option"
                   aria-selected={index === focusedIndex}
-                  className={`cursor-pointer px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent active:bg-accent${index === focusedIndex ? ' bg-accent' : ''}`}
+                  className={`cursor-pointer px-3 py-2.5 text-sm transition-colors duration-100 hover:bg-accent${index === focusedIndex ? ' bg-accent' : ''}`}
                   onPointerDown={(e) => {
                     e.preventDefault()
                     mouseDownOnOptionRef.current = true
@@ -176,9 +165,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
                 </li>
               ))}
             {!isSearching && results.length === 0 && query.trim().length > 0 && (
-              <li className="px-3 py-2 text-sm text-muted-foreground">
-                No funds found
-              </li>
+              <li className="px-3 py-2 text-sm text-muted-foreground">No funds found</li>
             )}
           </ul>
         </>
@@ -191,40 +178,41 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
         >
           {isVerifying ? (
             <>
-              <span title={verifyingPair?.fundName ?? ''} className="text-sm">
-                {verifyingPair?.fundName ?? ''}
+              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
+              <span className="text-sm text-muted-foreground truncate">
+                {verifyingPair?.fundName ?? 'Verifying…'}
               </span>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span className="text-sm text-muted-foreground">Verifying…</span>
             </>
           ) : (
             <>
               <span
-                className="max-w-[60vw] truncate text-sm sm:max-w-[240px]"
+                className="flex-1 truncate text-sm font-medium"
                 title={selectedPair?.fundName ?? ''}
               >
                 {selectedPair?.fundName ?? ''}
               </span>
               {verifiedCategory && (
-                <Badge data-testid="fund-category-badge">{verifiedCategory}</Badge>
+                <Badge variant="secondary" data-testid="fund-category-badge">
+                  {verifiedCategory}
+                </Badge>
               )}
-              <span className="p-3">
-                <button
-                  data-testid="clear-button"
-                  onClick={clearSelection}
-                  aria-label="Clear selection"
-                  className="rounded active:scale-[0.96] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  ✕
-                </button>
-              </span>
+              <Button
+                data-testid="clear-button"
+                variant="ghost"
+                size="icon"
+                onClick={clearSelection}
+                aria-label="Clear selection"
+                className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
             </>
           )}
         </div>
       )}
 
       {(searchError || verifyError) && (
-        <Alert variant="destructive" className="mt-2">
+        <Alert variant="destructive">
           <AlertDescription>
             {verifyError
               ? "Couldn't verify this fund — try searching again."

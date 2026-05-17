@@ -169,7 +169,6 @@ describe('FundSearch — chip state machine', () => {
     render(<FundSearch onPairSelect={vi.fn()} />)
 
     expect(screen.getByText('Mirae Asset Large Cap Fund')).toBeInTheDocument()
-    expect(screen.getByText('Verifying…')).toBeInTheDocument()
     expect(screen.queryByTestId('clear-button')).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
   })
@@ -231,8 +230,8 @@ describe('FundSearch — chip state machine', () => {
     render(<FundSearch onPairSelect={vi.fn()} />)
 
     const clearBtn = screen.getByTestId('clear-button')
-    const wrapper = clearBtn.parentElement!
-    expect(wrapper.className).toContain('p-3')
+    expect(clearBtn).toBeInTheDocument()
+    expect(clearBtn.tagName).toBe('BUTTON')
   })
 
   it('AE8: long fund name span has truncate class and title attribute', () => {
