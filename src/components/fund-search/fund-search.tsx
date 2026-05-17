@@ -28,48 +28,38 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
 
   const [inputFocused, setInputFocused] = useState(false)
   const [focusedIndex, setFocusedIndex] = useState(-1)
-  const dismissed = useRef(false)
+  const [dismissed, setDismissed] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const optionRefs = useRef<(HTMLLIElement | null)[]>([])
 
-  // Reset dismissed and focusedIndex when query changes
+  // Reset dismissed and focusedIndex when query changes; trim stale option refs
   useEffect(() => {
-    dismissed.current = false
+    setDismissed(false)
     setFocusedIndex(-1)
+    optionRefs.current = []
   }, [query])
-
-  // Reset focusedIndex when results change
-  useEffect(() => {
-    setFocusedIndex(-1)
-  }, [results])
 
   // Close dropdown on click outside
   useEffect(() => {
     function handleMouseDown(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setInputFocused(false)
-        dismissed.current = false
       }
     }
     document.addEventListener('mousedown', handleMouseDown)
     return () => document.removeEventListener('mousedown', handleMouseDown)
   }, [])
 
-  // Focus input when verifyError appears
+  // Focus input when verifyError appears; focus on clear (null → non-null → null transition)
+  const prevPairRef = useRef<SchemePair | null>(null)
   useEffect(() => {
     if (verifyError) {
       inputRef.current?.focus()
-    }
-  }, [verifyError])
-
-  // Focus input when selectedPair transitions from non-null to null (clear path)
-  const prevSelectedPairRef = useRef<SchemePair | null>(null)
-  useEffect(() => {
-    if (prevSelectedPairRef.current !== null && selectedPair === null && !verifyError) {
+    } else if (prevPairRef.current !== null && selectedPair === null) {
       inputRef.current?.focus()
     }
-    prevSelectedPairRef.current = selectedPair
+    prevPairRef.current = selectedPair
   }, [selectedPair, verifyError])
 
   // Notify parent exactly once when selectedPair transitions from null → non-null
@@ -88,12 +78,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
     }
   }, [focusedIndex])
 
-  // Dropdown is open when focused, query non-empty, not dismissed, and no search error
-  const dropdownOpen =
-    inputFocused &&
-    query.length > 0 &&
-    !dismissed.current &&
-    !searchError
+  const dropdownOpen = inputFocused && query.length > 0 && !dismissed && !searchError
 
   const showChip = isVerifying || (selectedPair !== null && verifyError === null)
 
@@ -109,7 +94,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
       e.preventDefault()
       selectPair(results[focusedIndex])
     } else if (e.key === 'Escape') {
-      dismissed.current = true
+      setDismissed(true)
       setInputFocused(false)
     }
   }

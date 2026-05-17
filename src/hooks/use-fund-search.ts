@@ -71,9 +71,7 @@ export function useFundSearch(): FundSearchState {
     }
   }, [query])
 
-  // Cleanup on unmount so in-flight responses are discarded
   useEffect(() => {
-    activeRef.current = true
     return () => {
       activeRef.current = false
     }
@@ -108,7 +106,6 @@ export function useFundSearch(): FundSearchState {
   const clearSelection = useCallback(() => {
     setSelectedPair(null)
     setVerifyError(null)
-    setIsVerifying(false)
     setVerifiedCategory(null)
     setQuery('')
     setResults([])
