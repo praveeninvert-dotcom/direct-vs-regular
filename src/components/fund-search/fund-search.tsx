@@ -138,49 +138,55 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
             Type a fund name like &ldquo;Mirae Asset Large Cap&rdquo; or &ldquo;Axis Bluechip&rdquo;
           </p>
 
-          {dropdownOpen && (
-            <ul
-              id="fund-search-listbox"
-              role="listbox"
-              className="absolute z-10 mt-1 w-full max-h-60 overflow-y-auto rounded-md border border-border bg-background shadow-md"
-            >
-              {isSearching && (
-                <li className="px-3 py-2 text-sm text-muted-foreground">
-                  Searching…
+          {/* Always in DOM — CSS opacity+transform transition handles both enter and exit */}
+          <ul
+            id="fund-search-listbox"
+            role="listbox"
+            aria-hidden={!dropdownOpen}
+            className={[
+              'absolute z-10 mt-1 w-full max-h-60 overflow-y-auto rounded-md border border-border bg-background shadow-md',
+              'transition-[opacity,transform] duration-200 ease-out',
+              dropdownOpen
+                ? 'opacity-100 translate-y-0 pointer-events-auto'
+                : 'opacity-0 translate-y-2 pointer-events-none',
+            ].join(' ')}
+          >
+            {isSearching && (
+              <li className="px-3 py-2 text-sm text-muted-foreground">
+                Searching…
+              </li>
+            )}
+            {!isSearching && results.length > 0 &&
+              results.map((pair, index) => (
+                <li
+                  key={pair.directCode}
+                  ref={(el) => { optionRefs.current[index] = el }}
+                  id={`fund-option-${pair.directCode}`}
+                  role="option"
+                  aria-selected={index === focusedIndex}
+                  className={`cursor-pointer px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent active:bg-accent${index === focusedIndex ? ' bg-accent' : ''}`}
+                  onPointerDown={(e) => {
+                    e.preventDefault()
+                    mouseDownOnOptionRef.current = true
+                    selectPair(pair)
+                  }}
+                >
+                  {pair.fundName}
                 </li>
-              )}
-              {!isSearching && results.length > 0 &&
-                results.map((pair, index) => (
-                  <li
-                    key={pair.directCode}
-                    ref={(el) => { optionRefs.current[index] = el }}
-                    id={`fund-option-${pair.directCode}`}
-                    role="option"
-                    aria-selected={index === focusedIndex}
-                    className={`cursor-pointer px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent active:bg-accent${index === focusedIndex ? ' bg-accent' : ''}`}
-                    onPointerDown={(e) => {
-                      e.preventDefault()
-                      mouseDownOnOptionRef.current = true
-                      selectPair(pair)
-                    }}
-                  >
-                    {pair.fundName}
-                  </li>
-                ))}
-              {!isSearching && results.length === 0 && (
-                <li className="px-3 py-2 text-sm text-muted-foreground">
-                  No funds found
-                </li>
-              )}
-            </ul>
-          )}
+              ))}
+            {!isSearching && results.length === 0 && query.trim().length > 0 && (
+              <li className="px-3 py-2 text-sm text-muted-foreground">
+                No funds found
+              </li>
+            )}
+          </ul>
         </>
       )}
 
       {showChip && (
         <div
           aria-live="polite"
-          className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2"
+          className="animate-chip-enter flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2"
         >
           {isVerifying ? (
             <>

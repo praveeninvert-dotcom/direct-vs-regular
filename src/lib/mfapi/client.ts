@@ -22,8 +22,13 @@ export async function searchFunds(query: string): Promise<MfapiSearchResult[]> {
   if (!res.ok) throw new Error(`mfapi search failed: ${res.status}`)
   const data: unknown = await res.json()
   if (!Array.isArray(data)) throw new Error('Unexpected mfapi search response shape')
-  setCachedSearch(query, data as MfapiSearchResult[])
-  return data as MfapiSearchResult[]
+  const results = (data as unknown[]).filter(
+    (el): el is MfapiSearchResult =>
+      typeof (el as MfapiSearchResult)?.schemeCode === 'number' &&
+      typeof (el as MfapiSearchResult)?.schemeName === 'string',
+  )
+  setCachedSearch(query, results)
+  return results
 }
 
 async function fetchSchemeById(schemeCode: number): Promise<MfapiSchemeDetail> {
@@ -51,7 +56,10 @@ export async function fetchSchemeDetail(schemeCode: number): Promise<MfapiScheme
   const data = await fetchSchemeById(schemeCode)
   if (
     typeof data.meta?.scheme_type !== 'string' ||
-    typeof data.meta?.scheme_category !== 'string'
+    typeof data.meta?.scheme_category !== 'string' ||
+    typeof data.meta?.fund_house !== 'string' ||
+    typeof data.meta?.scheme_name !== 'string' ||
+    typeof data.meta?.scheme_code !== 'number'
   ) {
     throw new Error(`meta fields missing for scheme ${schemeCode}`)
   }
