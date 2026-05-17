@@ -31,6 +31,7 @@ function mockFetch(response: unknown, ok = true, status = 200) {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  localStorage.clear()
 })
 
 // ── searchFunds ────────────────────────────────────────────────────────────────
@@ -122,6 +123,6 @@ describe('fetchSchemeDetail', () => {
       status: 'SUCCESS',
     }
     globalThis.fetch = mockFetch(noSchemeType)
-    await expect(fetchSchemeDetail(118989)).rejects.toThrow('meta.scheme_type missing')
+    await expect(fetchSchemeDetail(118989)).rejects.toThrow('meta fields missing')
   })
 })

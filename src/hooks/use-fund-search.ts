@@ -25,6 +25,7 @@ export interface FundSearchState {
   isVerifying: boolean
   verifyError: string | null
   verifiedCategory: string | null
+  verifyingPair: SchemePair | null
   clearSelection: () => void
 }
 
@@ -37,48 +38,46 @@ export function useFundSearch(): FundSearchState {
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState<string | null>(null)
   const [verifiedCategory, setVerifiedCategory] = useState<string | null>(null)
+  const [verifyingPair, setVerifyingPair] = useState<SchemePair | null>(null)
 
-  // Track whether this effect is still current — discards stale responses
-  const activeRef = useRef(true)
+  // R4+R5: ref-based cancellation for concurrent selectPair calls and clearSelection
+  const verifyingPairRef = useRef<SchemePair | null>(null)
 
+  // R3: per-effect `cancelled` flag prevents stale search responses from overwriting newer ones
   useEffect(() => {
     const trimmed = query.trim()
-    if (!trimmed) {
-      setResults([])
-      return
-    }
+    setResults([])
+    setSearchError(null)
+    if (!trimmed) return
 
     setVerifyError(null)
 
+    let cancelled = false
     const timer = setTimeout(async () => {
       setIsSearching(true)
       try {
         const raw = await searchFunds(trimmed)
-        if (!activeRef.current) return
+        if (cancelled) return
         setResults(findSchemePairs(raw))
         setSearchError(null)
       } catch (err) {
-        if (!activeRef.current) return
+        if (cancelled) return
         setSearchError(err instanceof Error ? err.message : 'Search failed')
         setResults([])
       } finally {
-        if (activeRef.current) setIsSearching(false)
+        if (!cancelled) setIsSearching(false)
       }
     }, DEBOUNCE_MS)
 
     return () => {
+      cancelled = true
       clearTimeout(timer)
     }
   }, [query])
 
-  useEffect(() => {
-    return () => {
-      activeRef.current = false
-    }
-  }, [])
-
-  // F2: fetch both scheme details in parallel, apply R12 checks (R11-R13)
   const selectPair = useCallback(async (pair: SchemePair) => {
+    verifyingPairRef.current = pair
+    setVerifyingPair(pair)
     setIsVerifying(true)
     setVerifyError(null)
     try {
@@ -86,6 +85,8 @@ export function useFundSearch(): FundSearchState {
         fetchSchemeDetail(pair.directCode),
         fetchSchemeDetail(pair.regularCode),
       ])
+
+      if (verifyingPairRef.current !== pair) return
 
       if (!verifySchemeTypes(directDetail.meta.scheme_type, regularDetail.meta.scheme_type)) {
         setVerifyError('Scheme type verification failed — please try another fund')
@@ -96,17 +97,25 @@ export function useFundSearch(): FundSearchState {
       setVerifiedCategory(directDetail.meta.scheme_category)
       setSelectedPair(pair)
     } catch (err) {
+      if (verifyingPairRef.current !== pair) return
       setVerifyError(err instanceof Error ? err.message : 'Verification failed')
       setSelectedPair(null)
     } finally {
-      setIsVerifying(false)
+      if (verifyingPairRef.current === pair) {
+        setIsVerifying(false)
+        setVerifyingPair(null)
+      }
     }
   }, [])
 
   const clearSelection = useCallback(() => {
+    verifyingPairRef.current = null
+    setVerifyingPair(null)
     setSelectedPair(null)
     setVerifyError(null)
     setVerifiedCategory(null)
+    setIsVerifying(false)
+    setSearchError(null)
     setQuery('')
     setResults([])
   }, [])
@@ -122,6 +131,7 @@ export function useFundSearch(): FundSearchState {
     isVerifying,
     verifyError,
     verifiedCategory,
+    verifyingPair,
     clearSelection,
   }
 }

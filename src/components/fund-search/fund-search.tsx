@@ -23,6 +23,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
     isVerifying,
     verifyError,
     verifiedCategory,
+    verifyingPair,
     clearSelection,
   } = useFundSearch()
 
@@ -32,6 +33,11 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const optionRefs = useRef<(HTMLLIElement | null)[]>([])
+  const mouseDownOnOptionRef = useRef(false)
+
+  // R10: stable ref keeps onPairSelect fresh without adding it to effect deps
+  const onPairSelectRef = useRef(onPairSelect)
+  useEffect(() => { onPairSelectRef.current = onPairSelect }, [onPairSelect])
 
   // Reset dismissed and focusedIndex when query changes; trim stale option refs
   useEffect(() => {
@@ -51,25 +57,21 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
     return () => document.removeEventListener('mousedown', handleMouseDown)
   }, [])
 
-  // Focus input when verifyError appears; focus on clear (null → non-null → null transition)
+  // R13: merged focus-management + parent-notification effect
   const prevPairRef = useRef<SchemePair | null>(null)
   useEffect(() => {
+    const prev = prevPairRef.current
+
     if (verifyError) {
       inputRef.current?.focus()
-    } else if (prevPairRef.current !== null && selectedPair === null) {
+    } else if (prev !== null && selectedPair === null) {
       inputRef.current?.focus()
+    } else if (prev === null && selectedPair !== null) {
+      onPairSelectRef.current(selectedPair)
     }
+
     prevPairRef.current = selectedPair
   }, [selectedPair, verifyError])
-
-  // Notify parent exactly once when selectedPair transitions from null → non-null
-  const prevPairForCallback = useRef<SchemePair | null>(null)
-  useEffect(() => {
-    if (prevPairForCallback.current === null && selectedPair !== null) {
-      onPairSelect(selectedPair)
-    }
-    prevPairForCallback.current = selectedPair
-  }, [selectedPair, onPairSelect])
 
   // Auto-scroll focused option into view
   useEffect(() => {
@@ -90,7 +92,7 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       if (focusedIndex > 0) setFocusedIndex((i) => i - 1)
-    } else if (e.key === 'Enter' && focusedIndex >= 0) {
+    } else if (e.key === 'Enter' && focusedIndex >= 0 && focusedIndex < results.length) {
       e.preventDefault()
       selectPair(results[focusedIndex])
     } else if (e.key === 'Escape') {
@@ -112,17 +114,29 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
             ref={inputRef}
             role="combobox"
             aria-label="Search mutual funds"
+            aria-describedby="fund-search-hint"
             aria-expanded={dropdownOpen}
             aria-controls="fund-search-listbox"
             aria-activedescendant={activedescendant}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setInputFocused(true)}
-            onBlur={() => setInputFocused(false)}
+            onBlur={() => {
+              // R12: skip close when the pointer is already down on a dropdown option
+              if (mouseDownOnOptionRef.current) {
+                mouseDownOnOptionRef.current = false
+                return
+              }
+              setInputFocused(false)
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Search mutual funds…"
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           />
+
+          <p id="fund-search-hint" className="text-xs text-muted-foreground mt-1">
+            Type a fund name like &ldquo;Mirae Asset Large Cap&rdquo; or &ldquo;Axis Bluechip&rdquo;
+          </p>
 
           {dropdownOpen && (
             <ul
@@ -143,9 +157,10 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
                     id={`fund-option-${pair.directCode}`}
                     role="option"
                     aria-selected={index === focusedIndex}
-                    className={`cursor-pointer px-3 py-2 text-sm hover:bg-accent active:bg-accent${index === focusedIndex ? ' bg-accent' : ''}`}
-                    onMouseDown={(e) => {
+                    className={`cursor-pointer px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent active:bg-accent${index === focusedIndex ? ' bg-accent' : ''}`}
+                    onPointerDown={(e) => {
                       e.preventDefault()
+                      mouseDownOnOptionRef.current = true
                       selectPair(pair)
                     }}
                   >
@@ -169,8 +184,8 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
         >
           {isVerifying ? (
             <>
-              <span title={selectedPair?.fundName ?? ''} className="text-sm">
-                {selectedPair?.fundName ?? ''}
+              <span title={verifyingPair?.fundName ?? ''} className="text-sm">
+                {verifyingPair?.fundName ?? ''}
               </span>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               <span className="text-sm text-muted-foreground">Verifying…</span>
@@ -183,13 +198,15 @@ export function FundSearch({ onPairSelect }: FundSearchProps) {
               >
                 {selectedPair?.fundName ?? ''}
               </span>
-              {verifiedCategory && <Badge>{verifiedCategory}</Badge>}
+              {verifiedCategory && (
+                <Badge data-testid="fund-category-badge">{verifiedCategory}</Badge>
+              )}
               <span className="p-3">
                 <button
                   data-testid="clear-button"
                   onClick={clearSelection}
                   aria-label="Clear selection"
-                  className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="rounded active:scale-[0.96] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   ✕
                 </button>

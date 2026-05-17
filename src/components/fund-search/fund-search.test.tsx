@@ -43,6 +43,7 @@ function defaultHookState(overrides = {}) {
     isVerifying: false,
     verifyError: null,
     verifiedCategory: null,
+    verifyingPair: null,
     clearSelection: vi.fn(),
     ...overrides,
   }
@@ -124,6 +125,25 @@ describe('FundSearch — search input + dropdown', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
+  it('no listbox rendered when query is empty, even when input is focused', () => {
+    mockUseFundSearch.mockReturnValue(defaultHookState())
+    render(<FundSearch onPairSelect={vi.fn()} />)
+    fireEvent.focus(screen.getByRole('combobox'))
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('onBlur on input closes the dropdown', () => {
+    mockUseFundSearch.mockReturnValue(
+      defaultHookState({ query: 'mirae', results: [fakePair] })
+    )
+    render(<FundSearch onPairSelect={vi.fn()} />)
+    const input = screen.getByRole('combobox')
+    fireEvent.focus(input)
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    fireEvent.blur(input)
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
   it('clicking a result calls selectPair with the correct SchemePair (Covers R8)', () => {
     const selectPair = vi.fn()
     mockUseFundSearch.mockReturnValue(
@@ -132,7 +152,7 @@ describe('FundSearch — search input + dropdown', () => {
     render(<FundSearch onPairSelect={vi.fn()} />)
     fireEvent.focus(screen.getByRole('combobox'))
 
-    fireEvent.mouseDown(screen.getAllByRole('option')[0])
+    fireEvent.pointerDown(screen.getAllByRole('option')[0])
 
     expect(selectPair).toHaveBeenCalledOnce()
     expect(selectPair).toHaveBeenCalledWith(fakePair)
@@ -144,7 +164,7 @@ describe('FundSearch — search input + dropdown', () => {
 describe('FundSearch — chip state machine', () => {
   it('AE1: verifying chip shows fund name + spinner + "Verifying…"; no clear button; input hidden', () => {
     mockUseFundSearch.mockReturnValue(
-      defaultHookState({ isVerifying: true, selectedPair: fakePair })
+      defaultHookState({ isVerifying: true, verifyingPair: fakePair })
     )
     render(<FundSearch onPairSelect={vi.fn()} />)
 
@@ -166,7 +186,7 @@ describe('FundSearch — chip state machine', () => {
     render(<FundSearch onPairSelect={vi.fn()} />)
 
     expect(screen.getByText('Mirae Asset Large Cap Fund')).toBeInTheDocument()
-    expect(screen.getByTestId('badge')).toHaveTextContent('Large Cap Fund')
+    expect(screen.getByTestId('fund-category-badge')).toHaveTextContent('Large Cap Fund')
     expect(screen.getByTestId('clear-button')).toBeInTheDocument()
     expect(screen.queryByText('Verifying…')).toBeNull()
   })
@@ -246,6 +266,16 @@ describe('FundSearch — chip state machine', () => {
     expect(clearBtn.className).toContain('focus-visible:ring-ring')
   })
 
+  it('verifying chip with null selectedPair shows spinner and empty name without crashing', () => {
+    mockUseFundSearch.mockReturnValue(
+      defaultHookState({ isVerifying: true, selectedPair: null })
+    )
+    render(<FundSearch onPairSelect={vi.fn()} />)
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText('Verifying…')).toBeInTheDocument()
+    expect(screen.queryByTestId('clear-button')).toBeNull()
+  })
+
   it('onPairSelect is called exactly once when selectedPair transitions from null to a value', () => {
     const onPairSelect = vi.fn()
     // Start with no selectedPair
@@ -271,6 +301,18 @@ describe('FundSearch — chip state machine', () => {
 // ── U6: keyboard navigation + ARIA ───────────────────────────────────────────
 
 describe('FundSearch — keyboard navigation + ARIA', () => {
+  it('Enter key with focusedIndex === -1 (no item focused) is a no-op', () => {
+    const selectPair = vi.fn()
+    mockUseFundSearch.mockReturnValue(
+      defaultHookState({ query: 'fund', results: [fakePair], selectPair })
+    )
+    render(<FundSearch onPairSelect={vi.fn()} />)
+    const input = screen.getByRole('combobox')
+    fireEvent.focus(input)
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(selectPair).not.toHaveBeenCalled()
+  })
+
   it('AE10: ArrowDown twice sets focusedIndex=1; aria-activedescendant matches; Enter selects', async () => {
     const selectPair = vi.fn()
     mockUseFundSearch.mockReturnValue(

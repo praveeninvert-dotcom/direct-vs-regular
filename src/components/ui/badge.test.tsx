@@ -10,13 +10,13 @@ describe('Badge', () => {
 
   it('applies caller-provided className in addition to defaults', () => {
     render(<Badge className="extra-class">Label</Badge>)
-    const el = screen.getByTestId('badge')
+    const el = screen.getByText('Label')
     expect(el.className).toContain('extra-class')
     expect(el.className).toContain('rounded-full')
   })
 
-  it('data-testid="badge" is accessible via getByTestId', () => {
-    render(<Badge>Tag</Badge>)
-    expect(screen.getByTestId('badge')).toBeInTheDocument()
+  it('forwards caller-provided data-testid', () => {
+    render(<Badge data-testid="my-badge">Tag</Badge>)
+    expect(screen.getByTestId('my-badge')).toBeInTheDocument()
   })
 })

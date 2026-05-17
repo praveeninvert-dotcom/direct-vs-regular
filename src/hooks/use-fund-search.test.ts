@@ -176,7 +176,7 @@ describe('useFundSearch — F1 search', () => {
       vi.advanceTimersByTime(350)
     })
 
-    expect(result.current.searchError).toBeTruthy()
+    expect(result.current.searchError).toBe('mfapi search failed: 500')
     expect(result.current.results).toEqual([])
   })
 
@@ -232,7 +232,7 @@ describe('useFundSearch — F2 verification', () => {
       await result.current.selectPair(fakePair)
     })
 
-    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
     expect(result.current.selectedPair).toBeNull()
   })
 
@@ -251,7 +251,7 @@ describe('useFundSearch — F2 verification', () => {
       await result.current.selectPair(fakePair)
     })
 
-    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
     expect(result.current.selectedPair).toBeNull()
   })
 
@@ -270,7 +270,7 @@ describe('useFundSearch — F2 verification', () => {
       await result.current.selectPair(fakePair)
     })
 
-    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
     expect(result.current.selectedPair).toBeNull()
   })
 
@@ -294,6 +294,20 @@ describe('useFundSearch — F2 verification', () => {
       await selectPromise
     })
 
+    expect(result.current.isVerifying).toBe(false)
+  })
+
+  it('sets verifyError when fetchSchemeDetail rejects (network error in catch path)', async () => {
+    mockDetail.mockRejectedValue(new Error('network timeout'))
+
+    const { result } = renderHook(() => useFundSearch())
+
+    await act(async () => {
+      await result.current.selectPair(fakePair)
+    })
+
+    expect(result.current.verifyError).toBe('network timeout')
+    expect(result.current.selectedPair).toBeNull()
     expect(result.current.isVerifying).toBe(false)
   })
 
@@ -359,7 +373,7 @@ describe('useFundSearch — clearSelection and verifiedCategory', () => {
       await result.current.selectPair(fakePair)
     })
 
-    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
     expect(result.current.verifiedCategory).toBeNull()
   })
 
@@ -431,7 +445,7 @@ describe('useFundSearch — clearSelection and verifiedCategory', () => {
       await result.current.selectPair(fakePair)
     })
 
-    expect(result.current.verifyError).toBeTruthy()
+    expect(result.current.verifyError).toBe('Scheme type verification failed — please try another fund')
 
     act(() => {
       result.current.setQuery('hdfc')
