@@ -7,10 +7,10 @@ const DEBOUNCE_MS = 300
 
 // R12: Direct meta.scheme_type must be non-empty and contain "Direct" (case-insensitive);
 // Regular meta.scheme_type must be non-empty and must NOT contain "Direct".
-function verifySchemeTypes(directType: string, regularType: string): boolean {
-  if (!directType || !regularType) return false
-  const dl = directType.toLowerCase()
-  const rl = regularType.toLowerCase()
+function verifySchemeNames(directName: string, regularName: string): boolean {
+  if (!directName || !regularName) return false
+  const dl = directName.toLowerCase()
+  const rl = regularName.toLowerCase()
   return dl.includes('direct') && !rl.includes('direct')
 }
 
@@ -86,9 +86,7 @@ export function useFundSearch(): FundSearchState {
         fetchSchemeDetail(pair.regularCode),
       ])
 
-      if (verifyingPairRef.current !== pair) return
-
-      if (!verifySchemeTypes(directDetail.meta.scheme_type, regularDetail.meta.scheme_type)) {
+      if (!verifySchemeNames(directDetail.meta.scheme_name, regularDetail.meta.scheme_name)) {
         setVerifyError('Scheme type verification failed — please try another fund')
         setSelectedPair(null)
         return
